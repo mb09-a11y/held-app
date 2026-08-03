@@ -139,7 +139,9 @@ function mapFormToIntakeResponse(data, familyId) {
     health_concerns: data.health_concerns && data.health_concerns !== false ? data.health_concerns : null,
     milestones_on_track: data.milestones_on_track ?? null,
     milestones_notes: data.milestones_notes || null,
-    pediatrician_seen: data.pediatrician_seen ?? null,
+    // Column is boolean — coerce any non-boolean value (e.g. legacy "in_progress"
+    // strings from older drafts) to null so the insert can't 22P02.
+    pediatrician_seen: typeof data.pediatrician_seen === "boolean" ? data.pediatrician_seen : null,
     pediatrician_name: data.pediatrician_name || null,
 
     // Feeding
@@ -706,7 +708,7 @@ export function IntakeForm({ user, family, onComplete }) {
             <YesNo label="Have you spoken to your child's pediatrician about their sleep issues?"
               value={data.pediatrician_seen}
               onChange={v => update("pediatrician_seen", v)}
-              options={[{label:"Yes",value:true},{label:"Not yet",value:false},{label:"In progress",value:"in_progress"}]} />
+              options={[{label:"Yes",value:true},{label:"Not yet",value:false}]} />
             <TextInput label="Who is your child's pediatrician?" value={data.pediatrician_name}
               onChange={v=>update("pediatrician_name",v)} placeholder="Dr. Name, Practice name" />
           </div>
