@@ -375,6 +375,12 @@ export function TodayView({ onLog, onPatch, logs, config, activeFamily, hasOpenD
     return logs.filter(l=>l.type==="sleep_session"&&new Date(l.ts).toDateString()===today).sort((a,b)=>new Date(a.ts)-new Date(b.ts));
   }, [logs]);
 
+  // ── All of today's entries (every type), newest first ──
+  const todayEntries = useMemo(() => {
+    const today = new Date().toDateString();
+    return logs.filter(l => new Date(l.ts).toDateString() === today).sort((a,b) => new Date(b.ts) - new Date(a.ts));
+  }, [logs]);
+
   const todayDaytimeSleepH = useMemo(() =>
     todaySessions.filter(l=>l.session_type!=="night"&&l.end_ts).reduce((s,l)=>s+Math.max(0,new Date(l.end_ts)-new Date(l.ts)),0)/3600000
   , [todaySessions]);
@@ -408,6 +414,42 @@ export function TodayView({ onLog, onPatch, logs, config, activeFamily, hasOpenD
         {divider && <div style={{ height: 1, background: T.border, margin: "2px 0" }} />}
       </>
     );
+  }
+
+  // Compact one-line description of a log entry for the Today's-log list.
+  function describeLog(l) {
+    switch (l.type) {
+      case "sleep_session": {
+        const kind = l.session_type === "night" ? "Night sleep" : "Nap";
+        const dur = l.end_ts ? ` \u00b7 ${fmtDuration(Math.round((new Date(l.end_ts)-new Date(l.ts))/60000))}` : " \u00b7 in progress";
+        return { icon: l.session_type === "night" ? "\ud83c\udf19" : "\u2600\ufe0f", text: `${kind}${dur}` };
+      }
+      case "night_waking": return { icon: "\ud83c\udf1b", text: `Night waking${l.duration ? ` \u00b7 ${l.duration}m` : ""}` };
+      case "feed": {
+        const m = l.mode === "bottle" ? "Bottle" : l.mode === "pump" ? "Pump" : "Nursing";
+        const ic = l.mode === "bottle" ? "\ud83c\udf7c" : l.mode === "pump" ? "\ud83e\udd59" : "\ud83e\udd31";
+        return { icon: ic, text: m };
+      }
+      case "diaper": {
+        const s = l.sub_type === "dirty" ? "Dirty diaper" : l.sub_type === "both" ? "Wet + dirty" : "Wet diaper";
+        return { icon: l.sub_type === "dirty" ? "\ud83d\udca9" : l.sub_type === "both" ? "\ud83d\udca6\ud83d\udca9" : "\ud83d\udca7", text: s };
+      }
+      case "solids": return { icon: "\ud83e\udd63", text: l.food ? `Solids \u00b7 ${l.food}` : "Solids" };
+      case "medicine": return { icon: "\ud83d\udc8a", text: l.description ? `Medicine \u00b7 ${l.description}` : "Medicine" };
+      case "mood": return { icon: "\ud83d\ude42", text: l.mood ? `Mood \u00b7 ${l.mood}` : "Mood" };
+      case "wellness": {
+        const map = { teething: "Teething", sick: "Sick", potentially_sick: "Potentially sick", temperature: "Temperature" };
+        const label = map[l.sub_type] || "Wellness";
+        const extra = l.food || l.description;
+        return { icon: l.sub_type === "temperature" ? "\ud83c\udf21\ufe0f" : l.sub_type === "teething" ? "\ud83e\uddb7" : "\ud83e\udd12", text: extra ? `${label} \u00b7 ${extra}` : label };
+      }
+      case "growth": {
+        const map = { weight: "Weight", length: "Length", head: "Head circ." };
+        const extra = l.food || l.description;
+        return { icon: "\ud83d\udccf", text: (map[l.sub_type] || "Growth") + (extra ? ` \u00b7 ${extra}` : "") };
+      }
+      default: return { icon: "\u2022", text: l.type };
+    }
   }
 
   return (
@@ -598,6 +640,25 @@ export function TodayView({ onLog, onPatch, logs, config, activeFamily, hasOpenD
           ))}
         </div>
       </Card>
+      {/* \u2500\u2500 Today's log (read-only quick view) \u2500\u2500 */}
+      {todayEntries.length > 0 && (
+        <Card>
+          <SectionLabel>Today's log</SectionLabel>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {todayEntries.map((l, i) => {
+              const d = describeLog(l);
+              return (
+                <div key={l.id || i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: i === 0 ? "none" : `1px solid ${T.border}` }}>
+                  <span style={{ fontSize: 16, width: 22, textAlign: "center", flexShrink: 0 }}>{d.icon}</span>
+                  <span style={{ flex: 1, fontFamily: font, fontSize: 13, color: T.text }}>{d.text}</span>
+                  <span style={{ fontFamily: font, fontSize: 12, color: T.muted, flexShrink: 0 }}>{fmtTime(l.ts)}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: font, fontSize: 11, color: T.muted, marginTop: 10 }}>Edit entries from the Patterns tab.</div>
+        </Card>
+      )}
     </div>
   );
 }
