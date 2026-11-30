@@ -1029,6 +1029,7 @@ export function EditLogModal({ log, onSave, onDelete, onClose }) {
   const [date, setDate] = useState(localDateStr(new Date(log.ts)));
   const [time, setTime] = useState(toTimeInputValue(log.ts));
   const [endTime, setEndTime] = useState(toTimeInputValue(log.end_ts));
+  const [asleepTime, setAsleepTime] = useState(toTimeInputValue(log.fell_asleep_ts));
   const [mood, setMood] = useState(log.mood || "");
   const [diaperType, setDiaperType] = useState(log.sub_type || "wet");
   const [saving, setSaving] = useState(false);
@@ -1053,7 +1054,13 @@ export function EditLogModal({ log, onSave, onDelete, onClose }) {
     const newTs = toISO(date, time);
     const changes = { ts: newTs };
     if (log.type === "sleep_session") {
-      if (endTime) { const newEnd = toISO(date, endTime, newTs); changes.end_ts = newEnd; changes.total_sleep_ms = Math.max(0, new Date(newEnd)-new Date(log.fell_asleep_ts||newTs)); }
+      const newAsleep = asleepTime ? toISO(date, asleepTime, newTs) : null;
+      if (asleepTime) changes.fell_asleep_ts = newAsleep;
+      if (endTime) {
+        const newEnd = toISO(date, endTime, newAsleep || newTs);
+        changes.end_ts = newEnd;
+        changes.total_sleep_ms = Math.max(0, new Date(newEnd) - new Date(newAsleep || newTs));
+      }
       if (mood) changes.mood = mood;
       changes.session_type = sessionType;
     }
@@ -1081,8 +1088,9 @@ export function EditLogModal({ log, onSave, onDelete, onClose }) {
           <button onClick={onClose} style={{ background:"none", border:"none", fontSize:20, cursor:"pointer", color:T.muted }}>✕</button>
         </div>
         <div style={{ marginBottom:14 }}><label style={labelStyle}>Date</label><input type="date" value={date} onChange={e=>setDate(e.target.value)} style={inputStyle} /></div>
-        <div style={{ marginBottom:14 }}><label style={labelStyle}>Time</label><input type="time" value={time} onChange={e=>setTime(e.target.value)} style={inputStyle} /></div>
-        {log.type==="sleep_session"&&log.end_ts&&<div style={{ marginBottom:14 }}><label style={labelStyle}>End time</label><input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} style={inputStyle} /></div>}
+        <div style={{ marginBottom:14 }}><label style={labelStyle}>{isSleep ? "Put down" : "Time"}</label><input type="time" value={time} onChange={e=>setTime(e.target.value)} style={inputStyle} /></div>
+        {isSleep&&<div style={{ marginBottom:14 }}><label style={labelStyle}>Fell asleep</label><input type="time" value={asleepTime} onChange={e=>setAsleepTime(e.target.value)} style={inputStyle} /></div>}
+        {log.type==="sleep_session"&&log.end_ts&&<div style={{ marginBottom:14 }}><label style={labelStyle}>Woke up</label><input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} style={inputStyle} /></div>}
         {isSleep&&(
           <div style={{ marginBottom:14 }}>
             <label style={labelStyle}>Sleep type</label>
