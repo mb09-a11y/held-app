@@ -520,9 +520,9 @@ export function TodayView({ onLog, onPatch, logs, config, activeFamily, hasOpenD
             }}
           />
           <StepRow icon="💤" label="Fell Asleep" sub={asleepDisplay ? `Logged · tap to update` : session?.putDownTime ? "Tap to log" : "Log put down first, or tap to log directly"} isLogged={asleepDisplay} color={C.purple}
-            onClick={() => openSheet({ title: "💤 Fell Asleep", fields: [{ key: "date", label: "Date", type: "date", default: nowDateStr() }, { key: "time", label: "Time fell asleep", type: "time", default: nowTimeStr() }], onConfirm: handleAsleep })} />
+            onClick={() => openSheet({ title: "💤 Fell Asleep", fields: [{ key: "date", label: "Date", type: "date", default: session?.putDownTime ? localDateStr(new Date(session.putDownTime)) : nowDateStr() }, { key: "time", label: "Time fell asleep", type: "time", default: nowTimeStr() }], onConfirm: handleAsleep })} />
           <StepRow icon="☀️" label="Woke Up" sub="Log even without prior steps" color={T.sage}
-            onClick={() => openSheet({ title: "☀️ Woke Up", fields: [{ key: "date", label: "Date", type: "date", default: nowDateStr() }, { key: "time", label: "Wake up time", type: "time", default: nowTimeStr() }, { key: "mood", label: "Wake-up mood", type: "select", options: ["happy","neutral","fussy","sleepy","upset"], default: "" }], onConfirm: handleWakeUp })} />
+            onClick={() => openSheet({ title: "☀️ Woke Up", fields: [{ key: "date", label: "Date", type: "date", default: session?.putDownTime ? localDateStr(new Date(session.putDownTime)) : nowDateStr() }, { key: "time", label: "Wake up time", type: "time", default: nowTimeStr() }, { key: "mood", label: "Wake-up mood", type: "select", options: ["happy","neutral","fussy","sleepy","upset"], default: "" }], onConfirm: handleWakeUp })} />
 
           <div style={{ height: 1, background: T.border, margin: "2px 0" }} />
 

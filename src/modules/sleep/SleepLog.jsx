@@ -1151,6 +1151,10 @@ export function SleepLog({ user, activeFamily, initialTab, checkinRefreshKey = 0
   }
 
   const [tab, setTab] = useState(resolveInitialTab(initialTab));
+  // Keep the internal tab in sync with the shell's Today/Patterns/Wellness
+  // control. The parent no longer forces a remount via key, so toggling tabs
+  // switches the view in place instead of re-running the full Supabase fetch.
+  useEffect(() => { setTab(resolveInitialTab(initialTab)); }, [initialTab]);
   const [dbPin, setDbPin] = useState(null);
   const [logs, setLogs] = useState([]);
   const [loadingLogs, setLoadingLogs] = useState(true);

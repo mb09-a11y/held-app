@@ -259,7 +259,6 @@ export function HeldSleepShell({ canAccessSleepPlan, onOpenDrawer }) {
 
             {/* ── SLEEP LOG ── */}
             <SleepLog
-              key={sleepTab}
               user={currentUser}
               activeFamily={activeFamily}
               initialTab={sleepTab}
