@@ -1,7 +1,7 @@
 // src/modules/sleep/sleepUI.jsx
 // Shared UI primitives used across all sleep sub-views.
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useT } from "../../core/shared.jsx";
 import { font, serif, C } from "./sleepHelpers.js";
 
@@ -120,9 +120,12 @@ export function Toast({ message, icon, visible }) {
   );
 }
 
-export function InputSheet({ title, fields, onConfirm, onCancel }) {
+export function InputSheet({ title, fields, onConfirm, onCancel, onChange }) {
   const T = useT();
   const [vals, setVals] = useState(() => Object.fromEntries(fields.map(f => [f.key, f.default ?? ""])));
+
+  // Report in-progress values upward so an interrupted entry can be saved as a draft.
+  useEffect(() => { if (onChange) onChange(vals); }, [vals]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A sheet can be a pure yes/no confirmation by passing a single field of
   // type "confirm" instead of normal input fields. Existing sheets (date,

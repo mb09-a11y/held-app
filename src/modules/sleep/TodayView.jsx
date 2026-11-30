@@ -252,6 +252,35 @@ export function TodayView({ onLog, onPatch, logs, config, activeFamily, hasOpenD
   const openSheet = (cfg) => setSheet(cfg);
   const closeSheet = () => setSheet(null);
 
+  // ── Interrupted-log draft (light): remember a started-but-unsaved sleep log ──
+  const draftKey = `held_draft_${activeFamily?.id || "x"}_${sleepActiveChild?.id || "x"}`;
+  function loadDraft() { try { const r = localStorage.getItem(draftKey); return r ? JSON.parse(r) : null; } catch { return null; } }
+  function saveDraft(d) { try { localStorage.setItem(draftKey, JSON.stringify(d)); } catch {} }
+  const [draft, setDraft] = useState(loadDraft);
+  function clearDraft() { try { localStorage.removeItem(draftKey); } catch {} setDraft(null); }
+  function captureDraft(s, vals) {
+    const title = s?.title || "";
+    if (title.includes("Update")) return; // not a fresh log
+    let action = null;
+    if (title.includes("Put Down")) action = "put_down";
+    else if (title.includes("Fell Asleep")) action = "fell_asleep";
+    else if (title.includes("Woke Up")) action = "woke_up";
+    else if (title.includes("Night Waking")) action = "night_waking";
+    if (!action) return;
+    const changed = (s.fields || []).some(f => String(vals[f.key] ?? "") !== String(f.default ?? ""));
+    if (changed) saveDraft({ action, vals, ts: Date.now() });
+  }
+  function resumeSheet(action, vals = {}) {
+    const d = nowDateStr(), ti = nowTimeStr();
+    const dv = (k, fb) => (vals[k] != null && vals[k] !== "" ? vals[k] : fb);
+    if (action === "put_down") return { title: "\ud83d\udecf\ufe0f Put Down", fields: [{ key: "date", label: "Date", type: "date", default: dv("date", d) }, { key: "time", label: "Time put down", type: "time", default: dv("time", ti) }], onConfirm: handlePutDown };
+    if (action === "fell_asleep") return { title: "\ud83d\udca4 Fell Asleep", fields: [{ key: "date", label: "Date", type: "date", default: dv("date", d) }, { key: "time", label: "Time fell asleep", type: "time", default: dv("time", ti) }], onConfirm: handleAsleep };
+    if (action === "woke_up") return { title: "\u2600\ufe0f Woke Up", fields: [{ key: "date", label: "Date", type: "date", default: dv("date", d) }, { key: "time", label: "Wake up time", type: "time", default: dv("time", ti) }, { key: "mood", label: "Wake-up mood", type: "select", options: ["happy","neutral","fussy","sleepy","upset"], default: dv("mood", "") }], onConfirm: handleWakeUp };
+    if (action === "night_waking") return { title: "\ud83c\udf1b Night Waking", fields: [{ key: "time", label: "Time", type: "time", default: dv("time", ti) }, { key: "duration", label: "Duration (minutes)", type: "number", default: dv("duration", "10") }, { key: "notes", label: "Notes (optional)", type: "text", default: dv("notes", "") }], onConfirm: (v) => handleNightWaking(v) };
+    return null;
+  }
+  function resumeDraft() { const cfg = draft && resumeSheet(draft.action, draft.vals); if (cfg) openSheet(cfg); setDraft(null); }
+
   async function logAndToast(type, data, message, icon = "✅") {
     await onLog(type, data); showToast(message, icon);
   }
@@ -456,7 +485,15 @@ export function TodayView({ onLog, onPatch, logs, config, activeFamily, hasOpenD
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <style>{`@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }`}</style>
       <Toast message={toast.message} icon={toast.icon} visible={toast.visible} />
-      {sheet && <InputSheet title={sheet.title} fields={sheet.fields} onConfirm={(vals) => { sheet.onConfirm(vals); closeSheet(); }} onCancel={closeSheet} />}
+      {draft && !sheet && (
+        <div style={{ background: `${C.amber}14`, border: `1px solid ${C.amber}55`, borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 18, flexShrink: 0 }}>📝</span>
+          <div style={{ flex: 1, fontFamily: font, fontSize: 13, color: T.text }}>You started a log but didn't finish. Resume?</div>
+          <button onClick={resumeDraft} style={{ padding: "7px 12px", borderRadius: 10, border: "none", background: T.teal, color: "#fff", fontFamily: font, fontSize: 12, fontWeight: 700, cursor: "pointer", flexShrink: 0 }}>Resume</button>
+          <button onClick={clearDraft} style={{ padding: "7px 10px", borderRadius: 10, border: `1px solid ${T.border}`, background: "none", color: T.muted, fontFamily: font, fontSize: 12, cursor: "pointer", flexShrink: 0 }}>Dismiss</button>
+        </div>
+      )}
+      {sheet && <InputSheet title={sheet.title} fields={sheet.fields} onChange={(vals) => captureDraft(sheet, vals)} onConfirm={(vals) => { clearDraft(); sheet.onConfirm(vals); closeSheet(); }} onCancel={() => { clearDraft(); closeSheet(); }} />}
 
       {/* ── Night Waking Warning ── */}
       {nightWakingWarning && (
