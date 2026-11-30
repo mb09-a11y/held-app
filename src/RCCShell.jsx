@@ -246,15 +246,22 @@ export default function RCCShell() {
   const [childSaving, setChildSaving] = useState(false);
   const [libraryDefaultTab, setLibraryDefaultTab] = useState(null);
   const [libraryKey, setLibraryKey] = useState(0);
+  // Remembers which tab a sub-view (Library/Milestones) was opened from, so Back returns there
+  const [subReturnTab, setSubReturnTab] = useState("home");
+  // Deep-link a Home action straight into a Sleep sub-tab / action (e.g. "Log a nap")
+  const [pendingSleepTab, setPendingSleepTab] = useState(null);
+  const [pendingSleepAction, setPendingSleepAction] = useState(null);
 
   // Navigate to Library grounding tab
   function goToGrounding() {
+    setSubReturnTab(tab);
     setLibraryDefaultTab("grounding");
     setLibraryKey(k => k + 1);
     setTab("library");
   }
 
   function goToScripts() {
+    setSubReturnTab(tab);
     setLibraryDefaultTab("scripts");
     setLibraryKey(k => k + 1);
     // Use setTimeout to ensure defaultTab is set before tab switch renders LibraryModule
@@ -272,12 +279,19 @@ export default function RCCShell() {
   const [inviteLoading, setInviteLoading] = useState(!!inviteToken || !!consultantInviteToken || !!coInviteToken);
   const [onboardingStep, setOnboardingStep] = useState(null);
   const [showUpgradeToast, setShowUpgradeToast] = useState(upgradeSuccess);
+  const [milestoneToast, setMilestoneToast] = useState(null);
 
   useEffect(() => {
     if (!showUpgradeToast) return;
     const t = setTimeout(() => setShowUpgradeToast(false), 5000);
     return () => clearTimeout(t);
   }, [showUpgradeToast]);
+
+  useEffect(() => {
+    if (!milestoneToast) return;
+    const t = setTimeout(() => setMilestoneToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [milestoneToast]);
 
   // ── Tier hook
   const {
@@ -1421,8 +1435,8 @@ export default function RCCShell() {
     asyncSupportCopy, zoomPhoneCopy,
     logout,
     checkinRefreshKey,
-    pendingSleepTab: null, setPendingSleepTab: () => {},
-    pendingSleepAction: null,
+    pendingSleepTab, setPendingSleepTab,
+    pendingSleepAction, setPendingSleepAction,
     // Theme
     themeMode,
     themeToggle: toggleTheme,
@@ -1552,6 +1566,20 @@ export default function RCCShell() {
             </div>
           )}
 
+          {/* ── MILESTONE TOAST (leaf rewards from NS check-ins) ── */}
+          {milestoneToast && (
+            <div style={{
+              position: "fixed", top: 20, left: "50%", transform: "translateX(-50%)",
+              zIndex: 500, background: T.teal, color: "#fff",
+              padding: "10px 20px", borderRadius: 24, fontFamily: font, fontSize: 13, fontWeight: 600,
+              boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
+            }}>
+              {milestoneToast.type === "fifty_leaves"
+                ? "🌿 50 leaves — your tree is thriving"
+                : `🌱 ${milestoneToast.leaves} leaves and growing`}
+            </div>
+          )}
+
           {/* ── INVITE PANELS (consultant / admin) ── */}
           {showInviteFamily && (
             <div style={{ position: "fixed", inset: 0, zIndex: 500, background: T.overlayBg, padding: 20, overflowY: "auto" }}>
@@ -1644,7 +1672,7 @@ export default function RCCShell() {
           {showSOS && <SOSFlow onClose={() => setShowSOS(false)} setTab={setTab} />}
 
           {/* ── NS CHECK-IN OVERLAY ── */}
-          {showNSCheckin && <NSCheckinFlow onClose={() => { setShowNSCheckin(false); setCheckinRefreshKey(k => k + 1); }} onCheckinSaved={() => setCheckinRefreshKey(k => k + 1)} />}
+          {showNSCheckin && <NSCheckinFlow onClose={() => { setShowNSCheckin(false); setCheckinRefreshKey(k => k + 1); }} onCheckinSaved={() => setCheckinRefreshKey(k => k + 1)} onMilestone={(m) => setMilestoneToast(m)} />}
 
           {/* ── MORNING MOMENT OVERLAY ── */}
           {showMorningMoment && <MorningMoment onClose={() => { setShowMorningMoment(false); setCheckinRefreshKey(k => k + 1); }} />}
@@ -1667,7 +1695,7 @@ export default function RCCShell() {
               onOpenNotifications={() => { setDrawerOpen(false); setShowNotificationSettings(true); }}
               onOpenFindConsultant={() => { setDrawerOpen(false); setShowFindConsultant(true); }}
               onAddChild={() => setOnboardingStep("child")}
-              onLibrary={() => { setDrawerOpen(false); setLibraryDefaultTab(null); setLibraryKey(k => k + 1); setTab("library"); }}
+              onLibrary={() => { setDrawerOpen(false); setSubReturnTab(tab); setLibraryDefaultTab(null); setLibraryKey(k => k + 1); setTab("library"); }}
             />
           )}
 
@@ -1703,7 +1731,7 @@ export default function RCCShell() {
                   />
                 )}
                 {tab === "sleep"      && <SleepTabView onOpenDrawer={() => setDrawerOpen(true)} />}
-                {tab === "milestones" && <MilestonesModule onOpenDrawer={() => setDrawerOpen(true)} />}
+                {tab === "milestones" && <MilestonesModule onOpenDrawer={() => setDrawerOpen(true)} onBack={() => setTab("home")} />}
                 {tab === "messages" && (
                   <div style={{
                     display: "flex",
@@ -1715,13 +1743,13 @@ export default function RCCShell() {
                   </div>
                 )}
                 {tab === "insights"   && <HeldInsights setTab={setTab} onOpenDrawer={() => setDrawerOpen(true)} onScripts={goToScripts} />}
-                {tab === "library"    && <LibraryModule defaultTab={libraryDefaultTab} key={libraryKey} onOpenDrawer={() => setDrawerOpen(true)} />}
+                {tab === "library"    && <LibraryModule defaultTab={libraryDefaultTab} key={libraryKey} onOpenDrawer={() => setDrawerOpen(true)} onBack={() => setTab(subReturnTab || "home")} />}
 
                 {/* SOS FAB — visible on all parent tabs */}
                 {/* Bottom nav */}
                 <BottomNav
                   tabs={PARENT_TABS}
-                  active={tab === "library" ? "insights" : tab}
+                  active={tab === "library" ? "insights" : tab === "milestones" ? "home" : tab}
                   setActive={setTab}
                   unread={unread}
                   onSOS={() => setShowSOS(true)}
