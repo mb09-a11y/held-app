@@ -579,7 +579,7 @@ function UpgradeModal({ onClose, T, currentUser }) {
   );
 }
 
-export function LibraryModule({ defaultTab, onOpenDrawer }) {
+export function LibraryModule({ defaultTab, onOpenDrawer, onBack }) {
   const T = useT();
   const { canAccessFullLibrary, currentUser } = useApp();
   const [activeTab, setActiveTab] = useState(defaultTab || "postpartum");
@@ -593,6 +593,15 @@ export function LibraryModule({ defaultTab, onOpenDrawer }) {
       {showUpgradeModal && <UpgradeModal onClose={() => setShowUpgradeModal(false)} T={T} currentUser={currentUser} />}
       <div style={{ marginBottom: 24, display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <div>
+          {onBack && (
+            <button onClick={onBack} style={{
+              display: "flex", alignItems: "center", gap: 6, marginBottom: 10,
+              background: "none", border: "none", padding: 0, cursor: "pointer",
+              fontFamily: font, fontSize: 13, color: T.muted,
+            }}>
+              ← Back
+            </button>
+          )}
           <div style={{ fontSize: 9.5, letterSpacing: ".18em", textTransform: "uppercase", color: T.subText, fontWeight: 600, marginBottom: 6 }}>Rooted Connections Collective</div>
           <h1 style={{ fontFamily: serif, fontSize: 28, color: T.headingText, lineHeight: 1.1, marginBottom: 8 }}>Library</h1>
           <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>Resources curated for every stage of your parenting journey.</div>

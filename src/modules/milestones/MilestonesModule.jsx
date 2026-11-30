@@ -214,7 +214,7 @@ function BrainContextCard({ ageMonths, isPremium, showUpgrade, T }) {
 }
 
 // ─── MAIN MODULE ─────────────────────────────────────────────────────────────
-export function MilestonesModule({ onOpenDrawer }) {
+export function MilestonesModule({ onOpenDrawer, onBack }) {
   const T = useT();
   const { activeChild, activeFamily, currentUser, isPremium, checkinRefreshKey } = useApp();
 
@@ -319,6 +319,15 @@ export function MilestonesModule({ onOpenDrawer }) {
 
       {/* ── Header ── */}
       <div style={{ marginBottom: 18 }}>
+        {onBack && (
+          <button onClick={onBack} style={{
+            display: "flex", alignItems: "center", gap: 6, marginBottom: 10,
+            background: "none", border: "none", padding: 0, cursor: "pointer",
+            fontFamily: font, fontSize: 13, color: T.muted,
+          }}>
+            ← Back
+          </button>
+        )}
         <div style={{
           fontSize: 9.5, letterSpacing: ".15em", textTransform: "uppercase",
           color: T.subText, fontFamily: font, marginBottom: 4,

@@ -552,7 +552,7 @@ function HeldCheckinInline({ familyState, patterns, saveCheckin }) {
 
 export function HeldHome({ onSOS, onNSCheckin, onMorningMoment, onEveningClose, setTab, onScripts, onOpenDrawer, onNotifications, onGrounding, checkinRefreshKey = 0, familyStateProp = null }) {
   const T = useT();
-  const { currentUser, activeChild, activeFamily, canAccessFullPattern } = useApp();
+  const { currentUser, activeChild, activeFamily, canAccessFullPattern, setPendingSleepAction } = useApp();
 
   // ── Checkin flow data ──
   const { familyState: fetchedFamilyState, refresh: refreshFamilyState } = useFamilyState(activeFamily?.id, activeChild?.id, currentUser?.id);
@@ -984,6 +984,19 @@ export function HeldHome({ onSOS, onNSCheckin, onMorningMoment, onEveningClose, 
             </div>
           </div>
         )}
+
+        {/* ── QUICK LOG ── */}
+        <button
+          onClick={() => { if (setPendingSleepAction) setPendingSleepAction(isSleeping ? "woke_up" : "put_down"); setTab("sleep"); }}
+          style={{
+            width: "100%", marginBottom: 14, padding: "13px 16px", borderRadius: 14,
+            border: "none", background: T.teal, color: "#fff",
+            fontFamily: font, fontSize: 14, fontWeight: 700, cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+          }}
+        >
+          {isSleeping ? "☀️ Log wake-up" : "🛏️ Log a nap"}
+        </button>
 
         {/* ── STATE OF DAY + NS PULSE ROW ── */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>

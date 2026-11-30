@@ -513,7 +513,7 @@ function StepResult({ result, cards, onClose, onBack, onOpenExercise, T }) {
 
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 
-export function NSCheckinFlow({ onClose, onCheckinSaved, sleepSessionId = null }) {
+export function NSCheckinFlow({ onClose, onCheckinSaved, onMilestone, sleepSessionId = null }) {
   const T = useT();
   const { currentUser, activeFamily } = useApp();
 
